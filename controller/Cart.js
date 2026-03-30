@@ -1,25 +1,27 @@
 const { Cart } = require('../model/Cart');
 
 exports.fetchCartByUser = async (req, res) => {
-  const { user } = req.query;
+  const id = req.user.id; 
+
   try {
-    const cartItems = await Cart.find({ user: user }).populate('product');
+    const cartItems = await Cart.find({ userId: id }).populate('product');
     res.status(200).json(cartItems);
   } catch (err) {
     res.status(400).json(err);
   }
-};  
+}; 
 
 exports.addToCart = async (req, res) => {
-  const cart = new Cart(req.body);
+  const cart = new Cart({ ...req.body, userId: req.user.id });
   try {
     const doc = await cart.save();
     const result = await doc.populate('product');
     res.status(201).json(result);
   } catch (err) {
+    console.log(err);
     res.status(400).json(err);
-  } 
-};
+  }
+}
 
 exports.deleteFromCart = async (req, res) => {
     const { id } = req.params;
@@ -45,14 +47,10 @@ exports.updateCart = async (req, res) => {
 
 exports.clearCartByUser = async (req, res) => {
   // We will pass the userId in the URL parameters (e.g., /cart/clear/12345)
-  const { userId } = req.params; 
-
+const id = req.user.id; 
   try {
-    // deleteMany finds every single document in the Cart collection 
-    // where the 'userId' field matches the ID you passed in, and destroys them all.
-    const result = await Cart.deleteMany({ userId: userId });
-
-    // It returns an object telling you how many items were deleted: { deletedCount: 3 }
+    // Note: Make sure to use 'user: userId' so it matches your schema
+    const result = await Cart.deleteMany({ userId : id });
     res.status(200).json({ 
       message: 'Cart completely cleared', 
       deletedCount: result.deletedCount 
